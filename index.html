@@ -43,6 +43,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd9df;font:15px/1.45
 </style>
 <div id="scene" aria-label="Maquette 3D de la station de lavage"></div>
 <div id="load">Chargement de la maquette 3D…</div>
+<script>addEventListener("error",e=>{const l=document.getElementById("load");if(l)l.textContent="La maquette n'a pas pu se charger. Ouvre la page dans Chrome ou Edge à jour, avec Internet activé.";},true);</script>
 
 <nav class="card" id="ctl" aria-label="Vues">
   <button id="b3d" aria-pressed="true">Vue 3D</button>
@@ -53,21 +54,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd9df;font:15px/1.45
   <button id="brot" aria-pressed="false">Rotation</button>
 </nav>
 
-<section class="card" id="cart">
-  <h1>Lavage auto Marjane Khouribga <b>6 × 5 m</b></h1>
-  <p>Implantation proposée à côté de la station-service Afriquia, face au parking et à l'hypermarché Marjane.</p>
-  <dl>
-    <dt>Emprise au sol</dt><dd>30 m²</dd>
-    <dt>Longueur × largeur</dt><dd>6 m × 5 m</dd>
-    <dt>Hauteur sous auvent</dt><dd>3,5 m</dd>
-    <dt>Sol</dt><dd>Résine époxy + caniveau</dd>
-    <dt>Équipement</dt><dd>Borne HP + potence</dd>
-    <dt>Enseigne</dt><dd>MA Auto</dd>
-    <dt>Voisinage</dt><dd>Station Afriquia</dd>
-  </dl>
-  <small>Maquette indicative : échelle estimée d'après la vue satellite (places de parking et véhicules).</small>
-</section>
-<div class="card" id="hint">Glisser pour tourner · molette / pincer pour zoomer</div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -86,7 +72,7 @@ const C = C0.clone().addScaledVector(new THREE.Vector3(0.924, 0, 0.381), -12); /
 const ROT = Math.atan2(-0.381, 0.924); // axe long aligné sur la voie
 const F = toWorld(297, 386);           // auvent de la station-service
 
-try { await document.fonts.load('800 80px Archivo'); } catch (e) {}
+try { await Promise.race([document.fonts.load('800 80px Archivo'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
 
 const host = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -459,7 +445,9 @@ $('bnight').onclick = () => {
 
 addEventListener('resize', () => { renderer.setSize(host.clientWidth, host.clientHeight); camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let firstFrame = true;
 renderer.setAnimationLoop(() => {
+  if (firstFrame) { firstFrame = false; setTimeout(() => { document.getElementById('load').style.opacity = 0; }, 300); }
   if (tween) {
     tween.t = Math.min(1, tween.t + (reduce ? 1 : 0.025));
     const e = 1 - Math.pow(1 - tween.t, 3);
